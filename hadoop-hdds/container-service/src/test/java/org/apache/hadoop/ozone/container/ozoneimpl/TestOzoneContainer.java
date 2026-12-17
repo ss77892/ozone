@@ -107,6 +107,7 @@ import org.apache.hadoop.ozone.container.keyvalue.helpers.BlockUtils;
 import org.apache.hadoop.ozone.container.keyvalue.helpers.KeyValueContainerLocationUtil;
 import org.apache.hadoop.ozone.container.metadata.ContainerCreateInfo;
 import org.apache.hadoop.ozone.container.replication.ContainerImporter;
+import org.apache.hadoop.ozone.container.replication.ReplicationServer.ReplicationConfig;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -166,6 +167,7 @@ public class TestOzoneContainer {
     conf = SCMTestUtils.getConf(folder.toFile());
     conf.setBoolean(OzoneConfigKeys.HDDS_CONTAINER_RATIS_IPC_RANDOM_PORT, true);
     conf.setBoolean(OzoneConfigKeys.HDDS_CONTAINER_IPC_RANDOM_PORT, true);
+    conf.setFromObject(conf.getObject(ReplicationConfig.class).setPort(0));
     ContainerTestUtils.initializeDatanodeLayout(conf, datanodeDetails);
     OzoneContainer container = spy(ContainerTestUtils.getOzoneContainer(datanodeDetails, conf));
     CountDownLatch initializing = new CountDownLatch(1);

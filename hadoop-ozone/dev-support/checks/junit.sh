@@ -29,6 +29,7 @@ cd "$DIR/../../.." || exit 1
 : ${OZONE_WITH_COVERAGE:="false"}
 : ${OZONE_REPO_CACHED:="false"}
 : ${PHASE:="verify"}
+: ${TESTS_THREAD_COUNT:="2"}
 
 declare -i ITERATIONS
 if [[ ${ITERATIONS} -le 0 ]]; then
@@ -38,6 +39,7 @@ fi
 export MAVEN_OPTS="-Xmx4096m ${MAVEN_OPTS:-}"
 MAVEN_OPTIONS="-B -V -DskipRecon -Dnative.lib.tmp.dir=/tmp"
 MAVEN_OPTIONS="${MAVEN_OPTIONS} -Dscan.value.check=${CHECK}"
+MAVEN_OPTIONS="${MAVEN_OPTIONS} -Pparallel-tests -DtestsThreadCount=${TESTS_THREAD_COUNT}"
 
 if [[ "${OZONE_WITH_COVERAGE}" != "true" ]]; then
   MAVEN_OPTIONS="${MAVEN_OPTIONS} -Djacoco.skip"

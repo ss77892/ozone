@@ -48,7 +48,6 @@ import org.apache.ozone.test.GenericTestUtils;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.TestInstance;
-import org.junit.jupiter.api.io.TempDir;
 import org.slf4j.event.Level;
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -61,9 +60,6 @@ abstract class InputStreamTests {
   static final int BYTES_PER_CHECKSUM = 256 * 1024;   // 256KB
 
   private MiniOzoneCluster cluster;
-
-  @TempDir
-  private File dir;
 
   private MiniOzoneCluster newCluster() throws Exception {
     OzoneConfiguration conf = new OzoneConfiguration();
@@ -93,7 +89,8 @@ abstract class InputStreamTests {
 
     int datanodeCount = getDatanodeCount();
     if (datanodeCount == 1) {
-      enableShortCircuitRead(dir, conf);
+      // not under /tmp: the domain socket path must not have world-writable components
+      enableShortCircuitRead(new File(System.getProperty("test.build.data", "target")), conf);
     }
 
     return MiniOzoneCluster.newBuilder(conf)

@@ -58,8 +58,6 @@ class TestBaseHttpServer {
   private static final String BIND_HOST_HTTP_KEY = "bind-host.http";
   private static final String BIND_HOST_HTTPS_KEY = "bind-host.https";
   private static final String BIND_HOST_DEFAULT = "0.0.0.0";
-  private static final int BIND_PORT_HTTP_DEFAULT = PortAllocator.getFreePort();
-  private static final int BIND_PORT_HTTPS_DEFAULT = PortAllocator.getFreePort();
   private static final String ENABLED_KEY = "enabled";
   private static final String HTTP_AUTH_TYPE_KEY = "http.auth.type";
   private static final String HTTP_AUTH_CONFIG_PREFIX = "http.auth.";
@@ -70,6 +68,15 @@ class TestBaseHttpServer {
 
   @TempDir
   private Path tempDir;
+
+  // Use dynamic port allocation to avoid conflicts in parallel tests
+  private static int getHttpPort() {
+    return PortAllocator.getFreePort();
+  }
+
+  private static int getHttpsPort() {
+    return PortAllocator.getFreePort();
+  }
 
   @BeforeAll
   void setup() throws Exception {
@@ -297,7 +304,7 @@ class TestBaseHttpServer {
       throws Exception {
     MutableConfigurationSource conf = newConfig(HttpConfig.Policy.HTTP_ONLY);
     conf.set(BIND_HOST_HTTP_KEY, bindHost);
-    conf.set(ADDRESS_HTTP_KEY, "om1.example.com:" + BIND_PORT_HTTP_DEFAULT);
+    conf.set(ADDRESS_HTTP_KEY, "om1.example.com:" + getHttpPort());
     conf.set(HTTP_AUTH_TYPE_KEY, "kerberos");
     conf.set(SPNEGO_PRINCIPAL_KEY, "HTTP/_HOST@EXAMPLE.COM");
 
@@ -319,7 +326,7 @@ class TestBaseHttpServer {
       throws Exception {
     MutableConfigurationSource conf = newConfig(HttpConfig.Policy.HTTP_ONLY);
     conf.set(BIND_HOST_HTTP_KEY, "::");
-    conf.set(ADDRESS_HTTP_KEY, "om1.example.com:" + BIND_PORT_HTTP_DEFAULT);
+    conf.set(ADDRESS_HTTP_KEY, "om1.example.com:" + getHttpPort());
     conf.set(HTTP_AUTH_TYPE_KEY, "kerberos");
     conf.set(HTTP_AUTH_CONFIG_PREFIX + KerberosAuthenticationHandler.PRINCIPAL,
         "HTTP/_HOST@EXAMPLE.COM");
@@ -394,12 +401,12 @@ class TestBaseHttpServer {
 
     @Override
     protected int getHttpBindPortDefault() {
-      return BIND_PORT_HTTP_DEFAULT;
+      return getHttpPort();
     }
 
     @Override
     protected int getHttpsBindPortDefault() {
-      return BIND_PORT_HTTPS_DEFAULT;
+      return getHttpsPort();
     }
 
     @Override

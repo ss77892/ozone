@@ -102,6 +102,7 @@ public class TestOMStartupVersionReconciliation {
     conf.setInt(OMStorage.TESTING_INIT_APPARENT_VERSION_KEY, serializedApparentVersion);
     conf.set(ScmConfigKeys.OZONE_SCM_CLIENT_ADDRESS_KEY, "127.0.0.1:0");
     conf.setIfUnset(OMConfigKeys.OZONE_OM_S3_GPRC_SERVER_ENABLED, "false");
+    OmTestManagers.configureFreePorts(conf);
     DefaultMetricsSystem.setMiniClusterMode(true);
     OzoneManager.setTestSecureOmFlag(true);
 

@@ -902,6 +902,7 @@ public class MiniOzoneClusterImpl implements MiniOzoneCluster {
       conf.set(OMConfigKeys.OZONE_OM_HTTPS_ADDRESS_KEY,
           localhostWithFreePort());
       conf.setInt(OMConfigKeys.OZONE_OM_RATIS_PORT_KEY, getFreePort());
+      conf.setInt(OMConfigKeys.OZONE_OM_GRPC_PORT_KEY, getFreePort());
 
       Path omMetaDir = Paths.get(path, OM_SUBDIR_NAME);
       Files.createDirectories(omMetaDir.resolve(DATA_SUBDIR_NAME));

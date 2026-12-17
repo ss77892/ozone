@@ -55,6 +55,7 @@ import org.apache.hadoop.ozone.container.keyvalue.ContainerTestVersionInfo;
 import org.apache.hadoop.ozone.container.keyvalue.KeyValueContainer;
 import org.apache.hadoop.ozone.container.keyvalue.helpers.KeyValueContainerUtil;
 import org.apache.hadoop.util.ServicePlugin;
+import org.apache.ozone.test.GenericTestUtils.PortAllocator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -108,6 +109,9 @@ public class TestHddsDatanodeService {
 
     String volumeDir = testDir + OZONE_URI_DELIMITER + "disk1";
     conf.set(ScmConfigKeys.HDDS_DATANODE_DIR_KEY, volumeDir);
+    conf.set(HddsConfigKeys.HDDS_DATANODE_HTTP_ADDRESS_KEY, PortAllocator.localhostWithFreePort());
+    conf.set(HddsConfigKeys.HDDS_DATANODE_HTTPS_ADDRESS_KEY, PortAllocator.localhostWithFreePort());
+    conf.set(HddsConfigKeys.HDDS_DATANODE_CLIENT_ADDRESS_KEY, PortAllocator.localhostWithFreePort());
   }
 
   @ParameterizedTest

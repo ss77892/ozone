@@ -78,6 +78,7 @@ import org.apache.hadoop.ozone.common.statemachine.InvalidStateTransitionExcepti
 import org.apache.hadoop.ozone.protocol.commands.RegisteredCommand;
 import org.apache.hadoop.security.UserGroupInformation;
 import org.apache.hadoop.security.authentication.client.AuthenticationException;
+import org.apache.ozone.test.GenericTestUtils.PortAllocator;
 
 /**
  * Stateless helper functions for Hdds tests.
@@ -583,6 +584,18 @@ public final class HddsTestUtils {
       SCMConfigurator configurator) throws IOException,
       AuthenticationException {
     return StorageContainerManager.createSCM(conf, configurator);
+  }
+
+  /** Use free ports for SCM servers, so that tests running in parallel forks do not clash. */
+  public static void configureFreeScmPorts(OzoneConfiguration conf) {
+    conf.setInt(ScmConfigKeys.OZONE_SCM_CLIENT_PORT_KEY, PortAllocator.getFreePort());
+    conf.setInt(ScmConfigKeys.OZONE_SCM_BLOCK_CLIENT_PORT_KEY, PortAllocator.getFreePort());
+    conf.setInt(ScmConfigKeys.OZONE_SCM_DATANODE_PORT_KEY, PortAllocator.getFreePort());
+    conf.setInt(ScmConfigKeys.OZONE_SCM_SECURITY_SERVICE_PORT_KEY, PortAllocator.getFreePort());
+    conf.setInt(ScmConfigKeys.OZONE_SCM_RATIS_PORT_KEY, PortAllocator.getFreePort());
+    conf.setInt(ScmConfigKeys.OZONE_SCM_GRPC_PORT_KEY, PortAllocator.getFreePort());
+    conf.set(ScmConfigKeys.OZONE_SCM_HTTP_ADDRESS_KEY, PortAllocator.localhostWithFreePort());
+    conf.set(ScmConfigKeys.OZONE_SCM_HTTPS_ADDRESS_KEY, PortAllocator.localhostWithFreePort());
   }
 
   /**

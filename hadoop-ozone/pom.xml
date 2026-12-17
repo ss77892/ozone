@@ -157,12 +157,13 @@
               <forkCount>${testsThreadCount}</forkCount>
               <reuseForks>false</reuseForks>
               <!-- @argLine is filled by jacoco maven plugin. @{} means late evaluation -->
-              <argLine>${maven-surefire-plugin.argLine} @{argLine} -DminiClusterDedicatedDirs=true</argLine>
+              <argLine>${maven-surefire-plugin.argLine} ${maven-surefire-plugin.argLineAccessArgs} @{argLine} -DminiClusterDedicatedDirs=true</argLine>
               <systemPropertyVariables>
                 <testsThreadCount>${testsThreadCount}</testsThreadCount>
                 <test.build.data>${test.build.data}/${surefire.forkNumber}</test.build.data>
                 <test.build.dir>${test.build.dir}/${surefire.forkNumber}</test.build.dir>
-                <hadoop.tmp.dir>${hadoop.tmp.dir}/${surefire.forkNumber}</hadoop.tmp.dir>
+                <hadoop.log.dir>${project.build.directory}/log/${surefire.forkNumber}</hadoop.log.dir>
+                <hadoop.tmp.dir>${project.build.directory}/tmp/${surefire.forkNumber}</hadoop.tmp.dir>
 
                 <!-- This is intentionally the same directory for all JUnit -->
                 <!-- forks, for use in the very rare situation that -->

@@ -283,8 +283,8 @@ public class TestRocksDBCheckpointDiffer {
 
   private final List<File> cpDirList = new ArrayList<>();
 
-  private static final String ACTIVE_DB_DIR_NAME = "./rocksdb-data";
-  private static final String METADATA_DIR_NAME = "./metadata";
+  private String activeDbDirName;
+  private String metadataDirName;
   private static final String COMPACTION_LOG_DIR_NAME = "compaction-log";
   private static final String SST_BACK_UP_DIR_NAME = "compaction-sst-backup";
   private File activeDbDir;
@@ -319,17 +319,20 @@ public class TestRocksDBCheckpointDiffer {
     // Test class log level. Set to DEBUG for verbose output
     GenericTestUtils.setLogLevel(TestRocksDBCheckpointDiffer.class, Level.INFO);
 
-    activeDbDir = new File(ACTIVE_DB_DIR_NAME);
-    createDir(activeDbDir, ACTIVE_DB_DIR_NAME);
+    activeDbDirName = new File(dbDir, "rocksdb-data").getPath();
+    metadataDirName = new File(dbDir, "metadata").getPath();
 
-    metadataDirDir = new File(METADATA_DIR_NAME);
-    createDir(metadataDirDir, METADATA_DIR_NAME);
+    activeDbDir = new File(activeDbDirName);
+    createDir(activeDbDir, activeDbDirName);
 
-    compactionLogDir = new File(METADATA_DIR_NAME, COMPACTION_LOG_DIR_NAME);
-    createDir(compactionLogDir, METADATA_DIR_NAME + "/" + COMPACTION_LOG_DIR_NAME);
+    metadataDirDir = new File(metadataDirName);
+    createDir(metadataDirDir, metadataDirName);
 
-    sstBackUpDir = new File(METADATA_DIR_NAME, SST_BACK_UP_DIR_NAME);
-    createDir(sstBackUpDir, METADATA_DIR_NAME + "/" + SST_BACK_UP_DIR_NAME);
+    compactionLogDir = new File(metadataDirName, COMPACTION_LOG_DIR_NAME);
+    createDir(compactionLogDir, metadataDirName + "/" + COMPACTION_LOG_DIR_NAME);
+
+    sstBackUpDir = new File(metadataDirName, SST_BACK_UP_DIR_NAME);
+    createDir(sstBackUpDir, metadataDirName + "/" + SST_BACK_UP_DIR_NAME);
 
     ConfigurationSource config = mock(ConfigurationSource.class);
 
@@ -363,10 +366,10 @@ public class TestRocksDBCheckpointDiffer {
           return () -> readWriteLock.writeLock().unlock();
         }
       };
-      rocksDBCheckpointDiffer = new RocksDBCheckpointDiffer(METADATA_DIR_NAME,
+      rocksDBCheckpointDiffer = new RocksDBCheckpointDiffer(metadataDirName,
           SST_BACK_UP_DIR_NAME,
           COMPACTION_LOG_DIR_NAME,
-          ACTIVE_DB_DIR_NAME,
+          activeDbDirName,
           config, lockFunction);
     }
 
@@ -379,7 +382,7 @@ public class TestRocksDBCheckpointDiffer {
     dbOptions.setCreateMissingColumnFamilies(true);
 
     rocksDBCheckpointDiffer.setRocksDBForCompactionTracking(dbOptions);
-    activeRocksDB = ManagedRocksDB.open(dbOptions, ACTIVE_DB_DIR_NAME, cfDescriptors, cfHandles);
+    activeRocksDB = ManagedRocksDB.open(dbOptions, activeDbDirName, cfDescriptors, cfHandles);
     keyTableCFHandle = cfHandles.get(1);
     directoryTableCFHandle = cfHandles.get(2);
     fileTableCFHandle = cfHandles.get(3);
@@ -962,7 +965,7 @@ public class TestRocksDBCheckpointDiffer {
   @Test
   void testDifferWithDB() throws Exception {
     writeKeysAndCheckpointing();
-    readRocksDBInstance(ACTIVE_DB_DIR_NAME, activeRocksDB, null,
+    readRocksDBInstance(activeDbDirName, activeRocksDB, null,
         rocksDBCheckpointDiffer);
 
     GenericTestUtils.waitFor(() -> rocksDBCheckpointDiffer.getInflightCompactions().isEmpty(), 1000, 10000);
@@ -1106,7 +1109,7 @@ public class TestRocksDBCheckpointDiffer {
     long t1 = Time.monotonicNow();
 
     final long snapshotGeneration = rocksDB.get().getLatestSequenceNumber();
-    final String cpPath = CP_PATH_PREFIX + snapshotGeneration;
+    final String cpPath = new File(dbDir, CP_PATH_PREFIX + snapshotGeneration).getPath();
 
     // Delete the checkpoint dir if it already exists for the test
     File dir = new File(cpPath);
@@ -1115,7 +1118,7 @@ public class TestRocksDBCheckpointDiffer {
     }
     cpDirList.add(dir);
 
-    createCheckPoint(ACTIVE_DB_DIR_NAME, cpPath, rocksDB);
+    createCheckPoint(activeDbDirName, cpPath, rocksDB);
     final UUID snapshotId = UUID.randomUUID();
     List<ColumnFamilyHandle> colHandle = new ArrayList<>();
     try (ManagedRocksDB rdb = ManagedRocksDB.openReadOnly(cpPath, getColumnFamilyDescriptors(), colHandle)) {
@@ -1522,7 +1525,7 @@ public class TestRocksDBCheckpointDiffer {
 
     Path compactionLogFilePath = null;
     if (compactionLog != null) {
-      String compactionLogFileName = METADATA_DIR_NAME + "/" +
+      String compactionLogFileName = metadataDirName + "/" +
           COMPACTION_LOG_DIR_NAME + "/compaction_log" +
           COMPACTION_LOG_FILE_NAME_SUFFIX;
       compactionLogFilePath = new File(compactionLogFileName).toPath();
@@ -1543,7 +1546,7 @@ public class TestRocksDBCheckpointDiffer {
 
     Set<String> actualFileSetAfterPruning;
     try (Stream<Path> pathStream = Files.list(
-            Paths.get(METADATA_DIR_NAME + "/" + SST_BACK_UP_DIR_NAME))
+            Paths.get(metadataDirName + "/" + SST_BACK_UP_DIR_NAME))
         .filter(e -> e.toString().toLowerCase()
             .endsWith(SST_FILE_EXTENSION))
         .sorted()) {

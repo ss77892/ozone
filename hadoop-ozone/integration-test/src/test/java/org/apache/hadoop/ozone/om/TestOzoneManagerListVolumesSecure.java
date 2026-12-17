@@ -105,6 +105,7 @@ public class TestOzoneManagerListVolumesSecure {
     DefaultMetricsSystem.setMiniClusterMode(true);
 
     this.conf = new OzoneConfiguration();
+    OmTestManagers.configureFreePorts(conf);
     conf.set(OZONE_SCM_CLIENT_ADDRESS_KEY, "localhost");
     conf.set(OZONE_SECURITY_ENABLED_KEY, "true");
     conf.set("hadoop.security.authentication", "kerberos");

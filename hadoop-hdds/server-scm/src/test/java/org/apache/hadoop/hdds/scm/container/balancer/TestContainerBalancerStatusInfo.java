@@ -22,12 +22,16 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.apache.commons.math3.util.ArithmeticUtils;
 import org.apache.hadoop.hdds.HddsConfigKeys;
 import org.apache.hadoop.hdds.conf.OzoneConfiguration;
@@ -273,6 +277,15 @@ class TestContainerBalancerStatusInfo {
     config.setBalancingInterval(0);
     config.setMaxSizeToMovePerIteration(50 * OzoneConsts.GB);
     config.setTriggerDuEnable(false);
+    // Hold the second move until stop() is called, otherwise the balancer may finish on its own before that.
+    CountDownLatch stopCalled = new CountDownLatch(1);
+    AtomicInteger moveCount = new AtomicInteger();
+    when(mockedScm.getMoveManager().move(any(), any(), any())).thenAnswer(invocation -> {
+      if (moveCount.incrementAndGet() > 1) {
+        stopCalled.await();
+      }
+      return CompletableFuture.completedFuture(MoveManager.MoveResult.COMPLETED);
+    });
 
     ContainerBalancerTask task = mockedScm.startBalancerTaskAsync(config, false);
     LambdaTestUtils.await(5000, 10,
@@ -281,6 +294,7 @@ class TestContainerBalancerStatusInfo {
             .anyMatch(it -> it.getContainerMovesScheduled() > 0));
     
     task.stop();
+    stopCalled.countDown();
     LambdaTestUtils.await(5000, 10,
         () -> task.getBalancerStatus() == ContainerBalancerTask.Status.STOPPED);
     assertNotNull(task.getStoppedAt());

@@ -75,6 +75,7 @@ import org.apache.ratis.util.UncheckedAutoCloseable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -113,8 +114,9 @@ public class TestCompactionDag {
                   .collect(Collectors.toList()))
           .collect(Collectors.toList());
 
-  private static final String ACTIVE_DB_DIR_NAME = "./rocksdb-data";
-  private static final String METADATA_DIR_NAME = "./metadata";
+  @TempDir
+  private File dbDir;
+  private String metadataDirName;
   private static final String COMPACTION_LOG_DIR_NAME = "compaction-log";
   private static final String SST_BACK_UP_DIR_NAME = "compaction-sst-backup";
   private File activeDbDir;
@@ -135,19 +137,22 @@ public class TestCompactionDag {
     // Test class log level. Set to DEBUG for verbose output
     GenericTestUtils.setLogLevel(TestCompactionDag.class, Level.INFO);
 
-    activeDbDir = new File(ACTIVE_DB_DIR_NAME);
-    createDir(activeDbDir, ACTIVE_DB_DIR_NAME);
+    String activeDbDirName = new File(dbDir, "rocksdb-data").getPath();
+    metadataDirName = new File(dbDir, "metadata").getPath();
 
-    metadataDirDir = new File(METADATA_DIR_NAME);
-    createDir(metadataDirDir, METADATA_DIR_NAME);
+    activeDbDir = new File(activeDbDirName);
+    createDir(activeDbDir, activeDbDirName);
 
-    compactionLogDir = new File(METADATA_DIR_NAME, COMPACTION_LOG_DIR_NAME);
+    metadataDirDir = new File(metadataDirName);
+    createDir(metadataDirDir, metadataDirName);
+
+    compactionLogDir = new File(metadataDirName, COMPACTION_LOG_DIR_NAME);
     createDir(compactionLogDir,
-        METADATA_DIR_NAME + "/" + COMPACTION_LOG_DIR_NAME);
+        metadataDirName + "/" + COMPACTION_LOG_DIR_NAME);
 
-    sstBackUpDir = new File(METADATA_DIR_NAME, SST_BACK_UP_DIR_NAME);
+    sstBackUpDir = new File(metadataDirName, SST_BACK_UP_DIR_NAME);
     createDir(sstBackUpDir,
-        METADATA_DIR_NAME + "/" + SST_BACK_UP_DIR_NAME);
+        metadataDirName + "/" + SST_BACK_UP_DIR_NAME);
 
     ConfigurationSource config = mock(ConfigurationSource.class);
 
@@ -184,10 +189,10 @@ public class TestCompactionDag {
           return (UncheckedAutoCloseable) () -> readWriteLock.writeLock().unlock();
         }
       };
-      rocksDBCheckpointDiffer = new RocksDBCheckpointDiffer(METADATA_DIR_NAME,
+      rocksDBCheckpointDiffer = new RocksDBCheckpointDiffer(metadataDirName,
           SST_BACK_UP_DIR_NAME,
           COMPACTION_LOG_DIR_NAME,
-          ACTIVE_DB_DIR_NAME,
+          activeDbDirName,
           config, dummyLock);
     }
 
@@ -201,7 +206,7 @@ public class TestCompactionDag {
     dbOptions.setCreateMissingColumnFamilies(true);
 
     rocksDBCheckpointDiffer.setRocksDBForCompactionTracking(dbOptions);
-    activeRocksDB = ManagedRocksDB.open(dbOptions, ACTIVE_DB_DIR_NAME,
+    activeRocksDB = ManagedRocksDB.open(dbOptions, activeDbDirName,
         cfDescriptors, cfHandles);
     compactionLogTableCFHandle = cfHandles.get(4);
 
@@ -662,7 +667,7 @@ public class TestCompactionDag {
 
     if (compactionLogs != null) {
       for (int i = 0; i < compactionLogs.size(); i++) {
-        String compactionFileName = METADATA_DIR_NAME + "/" +
+        String compactionFileName = metadataDirName + "/" +
             COMPACTION_LOG_DIR_NAME
             + "/0000" + i + COMPACTION_LOG_FILE_NAME_SUFFIX;
         File compactionFile = new File(compactionFileName);

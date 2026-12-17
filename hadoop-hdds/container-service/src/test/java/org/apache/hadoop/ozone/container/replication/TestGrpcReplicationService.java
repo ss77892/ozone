@@ -54,6 +54,7 @@ import org.apache.hadoop.ozone.container.keyvalue.KeyValueContainer;
 import org.apache.hadoop.ozone.container.keyvalue.KeyValueContainerData;
 import org.apache.hadoop.ozone.container.ozoneimpl.ContainerController;
 import org.apache.hadoop.ozone.container.replication.AbstractReplicationTask.Status;
+import org.apache.ozone.test.GenericTestUtils.PortAllocator;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -83,7 +84,7 @@ class TestGrpcReplicationService {
     conf = new OzoneConfiguration();
 
     ReplicationServer.ReplicationConfig replicationConfig =
-        conf.getObject(ReplicationServer.ReplicationConfig.class);
+        conf.getObject(ReplicationServer.ReplicationConfig.class).setPort(PortAllocator.getFreePort());
 
     SecurityConfig secConf = new SecurityConfig(conf);
 

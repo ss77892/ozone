@@ -371,6 +371,8 @@ public class TestStorageContainerManager {
     // Initially empty
     assertThat(scmDnHBDispatcherLog.getOutput()).isEmpty();
     assertThat(versionEndPointTaskLog.getOutput()).isEmpty();
+    // the DN shuts down on the clusterID mismatch, possibly before the waits below return
+    ExitUtil.disableSystemExit();
     // start the new SCM
     try {
       scm.start();
@@ -383,7 +385,6 @@ public class TestStorageContainerManager {
       GenericTestUtils.waitFor(
           () -> scmDnHBDispatcherLog.getOutput().contains(expectedLog), 100,
           30000);
-      ExitUtil.disableSystemExit();
       // As part of processing response for re-register, DN EndpointStateMachine
       // goes to GET-VERSION state which checks if there is already existing
       // version file on the DN & if the clusterID matches with that of the SCM
@@ -605,6 +606,7 @@ public class TestStorageContainerManager {
     Path scmPath = tempDir.resolve("scm-meta");
 
     conf.set(HddsConfigKeys.OZONE_METADATA_DIRS, scmPath.toString());
+    HddsTestUtils.configureFreeScmPorts(conf);
     String clusterId = UUID.randomUUID().toString();
     // Use scmInit to initialize SCM properly (creates all required directories)
     StorageContainerManager.scmInit(conf, clusterId);

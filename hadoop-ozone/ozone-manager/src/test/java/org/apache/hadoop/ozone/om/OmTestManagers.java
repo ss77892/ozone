@@ -17,7 +17,12 @@
 
 package org.apache.hadoop.ozone.om;
 
+import static org.apache.hadoop.ozone.om.OMConfigKeys.OZONE_OM_ADDRESS_KEY;
+import static org.apache.hadoop.ozone.om.OMConfigKeys.OZONE_OM_GRPC_PORT_KEY;
 import static org.apache.hadoop.ozone.om.OMConfigKeys.OZONE_OM_HA_PREFIX;
+import static org.apache.hadoop.ozone.om.OMConfigKeys.OZONE_OM_HTTPS_ADDRESS_KEY;
+import static org.apache.hadoop.ozone.om.OMConfigKeys.OZONE_OM_HTTP_ADDRESS_KEY;
+import static org.apache.hadoop.ozone.om.OMConfigKeys.OZONE_OM_RATIS_PORT_KEY;
 import static org.apache.ozone.test.GenericTestUtils.waitFor;
 import static org.mockito.Mockito.mock;
 
@@ -36,6 +41,7 @@ import org.apache.hadoop.ozone.client.OzoneClientFactory;
 import org.apache.hadoop.ozone.om.protocol.OzoneManagerProtocol;
 import org.apache.hadoop.ozone.om.ratis.OzoneManagerRatisServer.RaftServerStatus;
 import org.apache.hadoop.security.authentication.client.AuthenticationException;
+import org.apache.ozone.test.GenericTestUtils.PortAllocator;
 import org.apache.ozone.test.HddsWhiteboxTestUtils;
 import org.apache.ratis.server.RaftServerConfigKeys;
 
@@ -106,6 +112,7 @@ public final class OmTestManagers {
     scmBlockClient = blockClient != null ? blockClient :
         new ScmBlockLocationTestingClient(null, null, 0);
 
+    configureFreePorts(conf);
     conf.set(ScmConfigKeys.OZONE_SCM_CLIENT_ADDRESS_KEY, "127.0.0.1:0");
     conf.setIfUnset(OMConfigKeys.OZONE_OM_S3_GPRC_SERVER_ENABLED, "false");
     // A single-node OM does not need to wait for the default election timeout before electing itself.
@@ -179,4 +186,12 @@ public final class OmTestManagers {
     }
   }
 
+  /** Use free ports for OM servers, so that tests running in parallel forks do not clash. */
+  public static void configureFreePorts(OzoneConfiguration conf) {
+    conf.set(OZONE_OM_ADDRESS_KEY, PortAllocator.localhostWithFreePort());
+    conf.set(OZONE_OM_HTTP_ADDRESS_KEY, PortAllocator.localhostWithFreePort());
+    conf.set(OZONE_OM_HTTPS_ADDRESS_KEY, PortAllocator.localhostWithFreePort());
+    conf.setInt(OZONE_OM_RATIS_PORT_KEY, PortAllocator.getFreePort());
+    conf.setInt(OZONE_OM_GRPC_PORT_KEY, PortAllocator.getFreePort());
+  }
 }

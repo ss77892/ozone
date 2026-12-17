@@ -21,15 +21,22 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 
 import com.google.common.base.Preconditions;
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.PrintStream;
 import java.io.StringWriter;
+import java.io.UncheckedIOException;
 import java.io.UnsupportedEncodingException;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardOpenOption;
 import java.time.Instant;
 import java.util.AbstractMap;
 import java.util.List;
@@ -420,7 +427,16 @@ public abstract class GenericTestUtils {
     public static final String HOST_ADDRESS = "127.0.0.1";
     public static final int MIN_PORT = 15000;
     public static final int MAX_PORT = 32000;
-    public static final AtomicInteger NEXT_PORT = new AtomicInteger(MIN_PORT);
+    // The parallel-tests profile runs up to testsThreadCount test JVMs at a time, each allocating from its own part of
+    // the range: part i belongs to the JVM holding the lock on byte i of a file shared by the forks.
+    // Fork numbers cannot tell the parts apart: Develocity test selection gives each new JVM the next number.
+    private static final int FORK_COUNT = Integer.getInteger("testsThreadCount", 1);
+    private static final int PORTS_PER_FORK = (MAX_PORT - MIN_PORT + 1) / FORK_COUNT;
+    private static final FileLock PORT_RANGE_LOCK = FORK_COUNT > 1 ? lockPortRange() : null;
+    private static final int FIRST_PORT = PORT_RANGE_LOCK == null ? MIN_PORT
+        : MIN_PORT + (int) PORT_RANGE_LOCK.position() * PORTS_PER_FORK;
+    private static final int LAST_PORT = FIRST_PORT + PORTS_PER_FORK - 1;
+    public static final AtomicInteger NEXT_PORT = new AtomicInteger(FIRST_PORT);
 
     private PortAllocator() {
       // no instances
@@ -428,11 +444,34 @@ public abstract class GenericTestUtils {
 
     public static synchronized int getFreePort() {
       int port = NEXT_PORT.getAndIncrement();
-      if (port > MAX_PORT) {
-        NEXT_PORT.set(MIN_PORT);
+      if (port > LAST_PORT) {
+        NEXT_PORT.set(FIRST_PORT);
         port = NEXT_PORT.getAndIncrement();
       }
       return port;
+    }
+
+    /** Locks a part of the port range not used by other test JVMs, until this JVM exits. */
+    private static FileLock lockPortRange() {
+      Path lockFile = Paths.get(System.getProperty("test.build.shared.data"), "port-range.lock");
+      try {
+        FileChannel channel = FileChannel.open(lockFile, StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+        while (true) {
+          for (int i = 0; i < FORK_COUNT; i++) {
+            FileLock lock = channel.tryLock(i, 1, false);
+            if (lock != null) {
+              return lock;
+            }
+          }
+          // a JVM that has finished its tests may still be exiting
+          Thread.sleep(100);
+        }
+      } catch (IOException e) {
+        throw new UncheckedIOException(e);
+      } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+        throw new IllegalStateException(e);
+      }
     }
 
     public static String localhostWithFreePort() {
