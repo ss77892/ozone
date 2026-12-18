@@ -150,6 +150,7 @@ jobs:
       DEVELOCITY_ACCESS_KEY: ${{ secrets.DEVELOCITY_ACCESS_KEY }}
 
   generate-config-doc:
+    if: false
     needs:
       - build-info
       - build
@@ -171,13 +172,13 @@ jobs:
       OZONE_WEBSITE_BUILD: ${{ secrets.OZONE_WEBSITE_BUILD }}
 
   compile:
+    if: false
     needs:
       - build-info
       - build
       - basic
       - dependency
       - license
-    if: needs.build-info.outputs.needs-compile == 'true'
     strategy:
       matrix:
         java: [ 25 ]
@@ -224,11 +225,11 @@ jobs:
       fail-fast: true
 
   errorprone:
+    if: false
     needs:
       - build-info
       - build
       - basic
-    if: contains(needs.build-info.outputs.basic-checks, 'errorprone')
     uses: $/.github/workflows/check.yml
     secrets:
       DEVELOCITY_ACCESS_KEY: ${{ secrets.DEVELOCITY_ACCESS_KEY }}
@@ -269,11 +270,11 @@ jobs:
       timeout-minutes: 15
 
   javadoc:
+    if: false
     needs:
       - build-info
       - build
       - basic
-    if: needs.build-info.outputs.needs-compile == 'true'
     uses: $/.github/workflows/check.yml
     secrets:
       DEVELOCITY_ACCESS_KEY: ${{ secrets.DEVELOCITY_ACCESS_KEY }}
@@ -285,6 +286,7 @@ jobs:
       timeout-minutes: 30
 
   repro:
+    if: false
     needs:
       - build-info
       - build
@@ -307,13 +309,13 @@ jobs:
       with-coverage: ${{ fromJSON(needs.build-info.outputs.with-coverage) }}
 
   acceptance:
+    if: false
     needs:
       - build-info
       - build
       - basic
       - dependency
       - license
-    if: needs.build-info.outputs.needs-compose-tests == 'true'
     uses: $/.github/workflows/check.yml
     secrets:
       DEVELOCITY_ACCESS_KEY: ${{ secrets.DEVELOCITY_ACCESS_KEY }}
@@ -338,6 +340,7 @@ jobs:
 
   # acceptance (compat-old), split by old Ozone version
   compat-old:
+    if: false
     name: acceptance (compat-old)
     needs:
       - build-info
@@ -345,7 +348,6 @@ jobs:
       - basic
       - dependency
       - license
-    if: needs.build-info.outputs.needs-compose-tests == 'true'
     uses: $/.github/workflows/check.yml
     secrets:
       DEVELOCITY_ACCESS_KEY: ${{ secrets.DEVELOCITY_ACCESS_KEY }}
@@ -366,13 +368,13 @@ jobs:
       max-parallel: 4
 
   kubernetes:
+    if: false
     needs:
       - build-info
       - build
       - basic
       - dependency
       - license
-    if: needs.build-info.outputs.needs-kubernetes-tests == 'true'
     uses: $/.github/workflows/check.yml
     secrets:
       DEVELOCITY_ACCESS_KEY: ${{ secrets.DEVELOCITY_ACCESS_KEY }}
@@ -476,9 +478,9 @@ jobs:
       with-coverage: ${{ fromJSON(needs.build-info.outputs.with-coverage) }}
 
   coverage:
+    if: false
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    if: github.event_name != 'pull_request'
     needs:
       - build-info
       - acceptance

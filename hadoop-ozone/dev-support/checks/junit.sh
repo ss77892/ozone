@@ -40,6 +40,7 @@ export MAVEN_OPTS="-Xmx4096m ${MAVEN_OPTS:-}"
 MAVEN_OPTIONS="-B -V -DskipRecon -Dnative.lib.tmp.dir=/tmp"
 MAVEN_OPTIONS="${MAVEN_OPTIONS} -Dscan.value.check=${CHECK}"
 MAVEN_OPTIONS="${MAVEN_OPTIONS} -Pparallel-tests -DtestsThreadCount=${TESTS_THREAD_COUNT}"
+MAVEN_OPTIONS="${MAVEN_OPTIONS} -Ddevelocity.cache.local.enabled=false -Ddevelocity.cache.remote.enabled=false"
 
 if [[ "${OZONE_WITH_COVERAGE}" != "true" ]]; then
   MAVEN_OPTIONS="${MAVEN_OPTIONS} -Djacoco.skip"
