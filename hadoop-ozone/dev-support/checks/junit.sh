@@ -29,7 +29,7 @@ cd "$DIR/../../.." || exit 1
 : ${OZONE_WITH_COVERAGE:="false"}
 : ${OZONE_REPO_CACHED:="false"}
 : ${PHASE:="verify"}
-: ${TESTS_THREAD_COUNT:="2"}
+: ${TESTS_THREAD_COUNT:="1"}
 
 declare -i ITERATIONS
 if [[ ${ITERATIONS} -le 0 ]]; then
